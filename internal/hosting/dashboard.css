@@ -1,0 +1,46 @@
+.yard-toolbar, .yard-actions, .yard-card-heading, .yard-check {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+.yard-toolbar { justify-content: space-between; flex-wrap: wrap; }
+.yard-actions { flex-wrap: wrap; }
+.yard-brand { color: var(--color-text-primary); text-decoration: none; }
+.yard-main > p:first-child { margin-bottom: 1rem; }
+.yard-button {
+  display: inline-block;
+  background: var(--color-primary);
+  color: var(--yard-primary-text);
+  border-radius: var(--radius-md);
+  padding: .65rem 1rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.yard-search { margin-top: 1.5rem; }
+.yard-search label { margin: 0; }
+.yard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; margin-top: 1.5rem; }
+.yard-manage { grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr)); align-items: start; }
+.yard-card, .yard-panel { display: grid; gap: .8rem; align-content: start; min-width: 0; overflow-wrap: anywhere; }
+.yard-card-heading > span { min-width: 2rem; font-size: 1.5rem; }
+.yard-card p:empty { display: none; }
+.yard-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  max-width: 40rem;
+}
+main > .yard-panel { margin-top: 1.5rem; }
+.yard-panel form { display: grid; justify-items: start; gap: .75rem; }
+.yard-panel form.yard-actions { display: flex; }
+.yard-panel label { width: 100%; margin: 0; }
+.yard-panel input:not([type="checkbox"]), .yard-panel textarea, .yard-panel select { width: 100%; margin-top: .25rem; }
+.yard-check input { flex: 0 0 auto; }
+.yard-muted { color: var(--color-text-secondary); }
+.yard-notice { color: var(--color-error); border: 1px solid currentColor; padding: 1rem; border-radius: var(--radius-md); margin-bottom: 1.5rem; }
+.yard-secondary { background: var(--color-surface-elevated); color: var(--color-text-primary); }
+.yard-danger { background: var(--color-error); color: var(--color-background); }
+[data-theme="light"] .yard-danger { color: white; }
+.yard-versions { list-style: none; padding: 0; margin: 0; }
+.yard-versions li { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; border-top: 1px solid var(--color-border); padding-block: .75rem; }
+.yard-data { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1.5rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }

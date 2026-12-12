@@ -1,0 +1,191 @@
+{{define "apps"}}
+<div class="yard-toolbar">
+  <h1>Your yard</h1>
+  <div class="yard-actions">
+    <a class="yard-button" href="/apps/new">Publish app</a>
+    <a href="/apps/import">Import app</a>
+  </div>
+</div>
+<form class="yard-actions yard-search" method="get" action="/">
+  <label for="q">Find an app</label>
+  <input id="q" name="q" type="search" value="{{.Query}}" placeholder="Name, description or slug">
+  <button>Search</button>
+</form>
+{{if .Apps}}
+  <div class="yard-grid">
+    {{range .Apps}}
+      <article class="yard-card">
+        <div class="yard-card-heading">
+          {{if .Icon}}<span aria-hidden="true">{{.Icon}}</span>{{else}}<img src="/static/images/logo.svg" alt="" width="40" height="40">{{end}}
+          <div><h2>{{.Name}}</h2><p class="yard-muted">{{.Slug}}</p></div>
+        </div>
+        <p>{{.Description}}</p>
+        <p class="yard-muted">{{if .Public}}Public{{else}}Private{{end}}{{if not .Enabled}} · Disabled{{end}}</p>
+        <div class="yard-actions">
+          {{if .Enabled}}<a href="{{.URL}}" target="_blank" rel="noopener">Open app <span aria-hidden="true">↗</span></a>{{end}}
+          <a href="/apps/{{.ID}}">Manage</a>
+        </div>
+      </article>
+    {{end}}
+  </div>
+{{else}}
+  <section class="yard-empty">
+    <div class="yard-empty-mark"><img src="/static/images/logo.svg" alt="" width="80" height="80"></div>
+    {{if .Query}}<h2>No matching apps</h2><p>Try searching for a shorter name or slug.</p>{{else}}<h2>No apps yet</h2><p>Publish an HTML file or a ready-to-serve build to get started.</p>{{end}}
+  </section>
+{{end}}
+{{end}}
+
+{{define "publish"}}
+<p><a href="/">← Your yard</a></p>
+<h1>{{.Title}}</h1>
+{{if .Import}}
+<form class="yard-panel" method="post" action="/apps/import" enctype="multipart/form-data">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label>Portable app ZIP <input type="file" name="build" accept=".zip" required></label>
+  <label>New URL slug <input name="slug" value="{{.App.Slug}}" maxlength="63" pattern="[a-z0-9]([a-z0-9\-]{0,61}[a-z0-9])?"></label>
+  <p class="yard-muted">Leave the slug blank to use the one in the archive.</p>
+  <button>Import app</button>
+</form>
+{{else}}
+<form class="yard-panel" method="post" action="/apps/new" enctype="multipart/form-data">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  {{template "metadata" .}}
+  <label>URL slug <input name="slug" value="{{.App.Slug}}" maxlength="63" pattern="[a-z0-9]([a-z0-9\-]{0,61}[a-z0-9])?" required></label>
+  <p class="yard-muted">The slug becomes the app hostname and stays fixed after publishing.</p>
+  {{template "upload" .}}
+  <button>Publish app</button>
+</form>
+{{end}}
+{{end}}
+
+{{define "metadata"}}
+<label>App name <input name="name" value="{{.App.Name}}" maxlength="100" required></label>
+<label>Description <textarea name="description" rows="3" maxlength="1000">{{.App.Description}}</textarea></label>
+<label>Icon <input name="icon" value="{{.App.Icon}}" placeholder="Emoji or initials" maxlength="16"></label>
+<label class="yard-check"><input type="checkbox" name="public" {{if .App.Public}}checked{{end}}> Allow public visits</label>
+<label class="yard-check"><input type="checkbox" name="spa" {{if .App.SPA}}checked{{end}}> Use index.html for client-side routes</label>
+{{end}}
+
+{{define "upload"}}
+<label>App build <input type="file" name="build" multiple required></label>
+<p class="yard-muted">Upload a single HTML file, site files at the root, or a ZIP with index.html at its root. Use a ZIP to preserve folders.</p>
+{{end}}
+
+{{define "manage"}}
+<p><a href="/">← Your yard</a></p>
+<div class="yard-toolbar">
+  <h1>{{.App.Name}}</h1>
+  <div class="yard-actions">
+    {{if .App.Enabled}}<a href="{{.URL}}" target="_blank" rel="noopener">Open app ↗</a>{{end}}
+    <a href="/apps/{{.App.ID}}/data">Data explorer</a>
+    <a href="/apps/{{.App.ID}}/export">Export ZIP</a>
+  </div>
+</div>
+<div class="yard-grid yard-manage">
+<section class="yard-panel">
+  <h2>App settings</h2>
+  <p class="yard-muted">Hostname slug · {{.App.Slug}}</p>
+  <form method="post" action="/apps/{{.App.ID}}">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    {{template "metadata" .}}
+    <label class="yard-check"><input type="checkbox" name="enabled" {{if .App.Enabled}}checked{{end}}> App enabled</label>
+    <button>Save settings</button>
+  </form>
+</section>
+<section class="yard-panel">
+  <h2>Versions</h2>
+  <form method="post" action="/apps/{{.App.ID}}/versions" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    {{template "upload" .}}
+    <button>Upload and activate</button>
+  </form>
+  <ul class="yard-versions">
+  {{range .Versions}}
+    <li>
+      <strong><code>{{.ID}}</code></strong>
+      <small>{{.Created}} · {{.Size}} bytes</small>
+      {{if eq $.App.ActiveVersion .ID}}
+        <span class="yard-muted">Active</span>
+      {{else}}
+        <form class="yard-actions" method="post" action="/apps/{{$.App.ID}}/versions/{{.ID}}">
+          <input type="hidden" name="csrf" value="{{$.CSRF}}">
+          <button name="action" value="activate">Activate</button>
+          <button class="yard-secondary" name="action" value="delete">Delete version</button>
+        </form>
+      {{end}}
+    </li>
+  {{end}}
+  </ul>
+</section>
+<section class="yard-panel">
+  <h2>Delete app</h2>
+  <form method="post" action="/apps/{{.App.ID}}/delete">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label>Type <code>{{.App.Slug}}</code> to delete this app, its builds, and its stored data.
+      <input name="confirm" autocomplete="off" required>
+    </label>
+    <button class="yard-danger">Delete app</button>
+  </form>
+</section>
+{{template "secrets" .}}
+</div>
+{{end}}
+
+{{define "data"}}
+<p><a href="/apps/{{.App.ID}}">← {{.App.Name}}</a></p>
+<h1>Data explorer</h1>
+{{if .Data}}<pre class="yard-data">{{.Data}}</pre>{{end}}
+{{end}}
+
+{{define "settings"}}
+<p><a href="/">← Your yard</a></p>
+<h1>Settings</h1>
+<div class="yard-grid yard-manage">
+<section class="yard-panel">
+  <h2>Workspace accounts</h2>
+  <p><a href="/users/new">Add a trusted workspace user</a></p>
+</section>
+<section class="yard-panel">
+  <h2>Appearance</h2>
+  <form method="post" action="/settings/theme">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label>Theme <select name="theme"><option value="dark">Dark</option><option value="light" {{if eq .Theme "light"}}selected{{end}}>Light</option></select></label>
+    <button>Save theme</button>
+  </form>
+</section>
+<section class="yard-panel">
+  <h2>Instance backups</h2>
+  <p class="yard-muted">Backups contain workspace account information, builds, and locally stored app data. Keep copies in a private location.</p>
+  <form method="post" action="/settings/backups">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <button>Create backup</button>
+  </form>
+  {{if .Backups}}
+    <ul>{{range .Backups}}<li><a href="/settings/backups/{{.}}">{{.}}</a></li>{{end}}</ul>
+  {{end}}
+</section>
+</div>
+{{end}}
+
+{{define "secrets"}}
+{{if .SecretsEnabled}}
+<section class="yard-panel">
+  <h2>Worker secrets</h2>
+  <form method="post" action="/apps/{{.App.ID}}/secrets">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label>Name <input name="name" maxlength="64" pattern="[A-Z][A-Z0-9_]{0,63}" required></label>
+    <label>Value <input type="password" maxlength="8192" name="value" autocomplete="off" required></label>
+    <button>Save secret</button>
+  </form>
+  <ul class="yard-versions">{{range .Secrets}}<li>
+    <code>{{.}}</code>
+    <form method="post" action="/apps/{{$.App.ID}}/secrets/delete">
+      <input type="hidden" name="csrf" value="{{$.CSRF}}">
+      <input type="hidden" name="name" value="{{.}}">
+      <button class="yard-secondary">Delete secret</button>
+    </form>
+  </li>{{end}}</ul>
+</section>
+{{end}}
+{{end}}

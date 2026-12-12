@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>{{.Title}} · TinyAppYard</title>
+  <link rel="icon" href="/static/images/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/_platform/ui/v1/yard.css">
+  <link rel="stylesheet" href="/static/css/auth.css">
+</head>
+<body>
+  <header class="yard-header">
+    <a class="yard-container yard-brand" href="/">
+      <img src="/static/images/logo.svg" alt="" width="40" height="40">
+      <span>TinyAppYard</span>
+    </a>
+  </header>
+  <main class="yard-container yard-main">
+    <section class="yard-auth" aria-labelledby="heading">
+      <h1 id="heading">{{.Title}}</h1>
+      {{if .Error}}<p class="yard-auth-error" role="alert">{{.Error}}</p>{{end}}
+      {{if .Notice}}<p role="status">{{.Notice}}</p>{{end}}
+      {{if eq .Mode "setup"}}<p>Create the first account for your shared workspace.</p>{{end}}
+      {{if eq .Mode "mfa"}}<p>Enter the eight-digit code sent to your email.</p>{{end}}
+      {{if eq .Mode "user"}}<p>Trusted users can publish and use apps and access shared app data. Share their password privately.</p>{{end}}
+      {{if not .Notice}}
+      <form method="post">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        {{if .Request}}<input type="hidden" name="request" value="{{.Request}}">{{end}}
+        {{if eq .Mode "setup"}}{{if .ProtectedSetup}}
+        <label>Setup token<input name="setupToken" type="password" autocomplete="off" required></label>
+        {{end}}{{end}}
+        {{if or (eq .Mode "setup") (eq .Mode "login") (eq .Mode "user") (eq .Mode "recover")}}
+        <label>Email<input name="email" type="email" autocomplete="username" maxlength="255" required></label>
+        {{end}}
+        {{if eq .Mode "login"}}
+        <label>Password<input name="password" type="password" autocomplete="current-password" maxlength="72" required></label>
+        {{end}}
+        {{if or (eq .Mode "setup") (eq .Mode "user") (eq .Mode "reset")}}
+        <label>Password<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label>
+        {{end}}
+        {{if eq .Mode "reset"}}
+        <input type="hidden" name="token" value="{{.ResetToken}}">
+        <label>Confirm password<input name="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label>
+        {{end}}
+        {{if eq .Mode "mfa"}}
+        <label>Email code<input name="code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required></label>
+        {{end}}
+        <button type="submit">{{if eq .Mode "setup"}}Create workspace{{else if eq .Mode "user"}}Add user{{else if eq .Mode "mfa"}}Verify code{{else if eq .Mode "recover"}}Send reset link{{else if eq .Mode "reset"}}Set new password{{else}}Sign in{{end}}</button>
+      </form>
+      {{end}}
+      {{if eq .Mode "login"}}{{if .Recovery}}<p><a href="/recover">Forgot your password?</a></p>{{end}}{{end}}
+      {{if or (eq .Mode "recover") (eq .Mode "reset") (eq .Mode "mfa")}}<p><a href="/login">Back to sign in</a></p>{{end}}
+      {{if eq .Mode "user"}}<p><a href="/">Back to your yard</a></p>{{end}}
+    </section>
+  </main>
+</body>
+</html>
