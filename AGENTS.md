@@ -24,6 +24,7 @@ The primary agent orchestrates development. It scopes milestones, writes and ass
 
 ## Changes and verification
 
+- Until the MVP is complete, the primary agent may commit or merge reviewed changes directly to `main` and push to `origin/main` after the relevant checks pass. Pull requests are optional during this period. Revisit the workflow at the MVP milestone.
 - Implement the requested milestone in small, usable increments. Avoid empty packages and speculative plugin infrastructure.
 - Keep the REST contract, optional browser SDK and copyable HTML examples in sync. Document authentication requirements, inputs, outputs and errors for each exposed BaaS operation.
 - For changes to access or routing, exercise a direct private bookmark before and after login, a signed-out public visit, private asset access and cross-app data isolation. For deployment changes, check that a failed update leaves the active version usable.
