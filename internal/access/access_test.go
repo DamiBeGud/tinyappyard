@@ -80,7 +80,7 @@ func fixture(t *testing.T, mfa bool) (*Service, core.App) {
 		}
 	})
 	app.Settings().SMTP.Enabled = mfa
-	tpl := template.Must(template.New("test").Parse(`{{.Mode}}|{{.CSRF}}|{{.Request}}`))
+	tpl := template.Must(template.New("test").Parse(`{{.Mode}}|{{.CSRF}}|{{.Request}}|{{.ContinueURL}}`))
 	service, err := New(app, Config{Origin: workspace, AppDomain: "apps.example.test", SetupToken: "instance-secret", MFA: mfa}, tpl, Routes{
 		Management: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			fmt.Fprint(w, User(r).Email()+"|"+CSRF(r))
@@ -141,7 +141,8 @@ func TestHostedAppHandoff(t *testing.T) {
 	if len(cookies) == 0 || !cookies[0].Secure || !cookies[0].HttpOnly || cookies[0].Domain != "" || !strings.HasPrefix(cookies[0].Name, "__Host-") {
 		t.Fatalf("unexpected workspace cookies: %v", cookies)
 	}
-	callback := b.get(workspace+workspaceResult.Header().Get("Location"), http.StatusSeeOther).Header().Get("Location")
+	continuation := splitPage(t, b.get(workspace+workspaceResult.Header().Get("Location"), http.StatusOK), "continue")
+	callback := b.get(workspace+continuation[3], http.StatusSeeOther).Header().Get("Location")
 	newBrowser(t, service).get(callback, http.StatusBadRequest)
 	b.get(strings.Replace(callback, privateApp, otherApp, 1), http.StatusBadRequest)
 	if actual := b.get(callback, http.StatusSeeOther).Header().Get("Location"); actual != path {

@@ -21,6 +21,7 @@ type pageData struct {
 	CSRF           string
 	Request        string
 	ResetToken     string
+	ContinueURL    string
 	ProtectedSetup bool
 	Recovery       bool
 	Error          string
@@ -248,10 +249,30 @@ func (s *Service) completeLogin(w http.ResponseWriter, r *http.Request, user *co
 		return
 	}
 	if request != "" {
-		http.Redirect(w, r, "/authorize?request="+url.QueryEscape(request), http.StatusSeeOther)
+		http.Redirect(w, r, "/continue?request="+url.QueryEscape(request), http.StatusSeeOther)
 		return
 	}
 	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+// End the form navigation on the management origin before starting the
+// cross-origin handoff. Browsers can apply form-action to all POST redirects.
+func (s *Service) continueSignIn(w http.ResponseWriter, r *http.Request) {
+	if !requireRead(w, r) {
+		return
+	}
+	request := r.URL.Query().Get("request")
+	if User(r) == nil {
+		s.redirectLogin(w, r, request)
+		return
+	}
+	if _, found := s.requests.get(request); !found {
+		http.Error(w, "This sign-in request has expired. Reopen the app and try again.", http.StatusBadRequest)
+		return
+	}
+	s.render(w, r, http.StatusOK, pageData{
+		Mode: "continue", Title: "Opening your app", ContinueURL: "/authorize?request=" + url.QueryEscape(request),
+	})
 }
 
 const otpTTL = 5 * time.Minute

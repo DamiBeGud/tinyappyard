@@ -1,2 +1,6 @@
 /bin/
 /pb_data/
+/.env
+/.env.*
+!/.env.example
+/tls/

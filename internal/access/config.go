@@ -102,6 +102,7 @@ func (o origins) appSlug(authority string) string {
 // ConfigureEmail makes the deployment settings available to PocketBase mail helpers.
 func ConfigureEmail(app core.App, origin string) error {
 	settings := app.Settings()
+	settings.Meta.AppName = "TinyAppYard"
 	settings.Meta.AppURL = origin
 	if from := os.Getenv("TINYAPPYARD_MAIL_FROM"); from != "" {
 		settings.Meta.SenderAddress = from

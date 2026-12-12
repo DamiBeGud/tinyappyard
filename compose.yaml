@@ -1,0 +1,53 @@
+services:
+  app:
+    build: .
+    image: tinyappyard:local
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TINYAPPYARD_ORIGIN: "${TINYAPPYARD_ORIGIN:?Set the management HTTPS origin}"
+      TINYAPPYARD_APP_DOMAIN: "${TINYAPPYARD_APP_DOMAIN:?Set the application domain}"
+      TINYAPPYARD_SETUP_TOKEN: "${TINYAPPYARD_SETUP_TOKEN:-}"
+      TINYAPPYARD_WORKER_KEY: "${TINYAPPYARD_WORKER_KEY:-}"
+      TINYAPPYARD_MFA: "${TINYAPPYARD_MFA:-false}"
+      TINYAPPYARD_MAIL_FROM: "${TINYAPPYARD_MAIL_FROM:-}"
+      TINYAPPYARD_SMTP_HOST: "${TINYAPPYARD_SMTP_HOST:-}"
+      TINYAPPYARD_SMTP_PORT: "${TINYAPPYARD_SMTP_PORT:-587}"
+      TINYAPPYARD_SMTP_USERNAME: "${TINYAPPYARD_SMTP_USERNAME:-}"
+      TINYAPPYARD_SMTP_PASSWORD: "${TINYAPPYARD_SMTP_PASSWORD:-}"
+      TINYAPPYARD_SMTP_TLS: "${TINYAPPYARD_SMTP_TLS:-false}"
+      TINYAPPYARD_S3_ENABLED: "${TINYAPPYARD_S3_ENABLED:-false}"
+      TINYAPPYARD_S3_BUCKET: "${TINYAPPYARD_S3_BUCKET:-}"
+      TINYAPPYARD_S3_REGION: "${TINYAPPYARD_S3_REGION:-}"
+      TINYAPPYARD_S3_ENDPOINT: "${TINYAPPYARD_S3_ENDPOINT:-}"
+      TINYAPPYARD_S3_ACCESS_KEY: "${TINYAPPYARD_S3_ACCESS_KEY:-}"
+      TINYAPPYARD_S3_SECRET: "${TINYAPPYARD_S3_SECRET:-}"
+      TINYAPPYARD_S3_FORCE_PATH_STYLE: "${TINYAPPYARD_S3_FORCE_PATH_STYLE:-false}"
+    volumes:
+      - yard_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- --header \"Host: $${TINYAPPYARD_ORIGIN#https://}\" http://127.0.0.1:8090/health >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+  nginx:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      NGINX_ENVSUBST_FILTER: "^TINYAPPYARD_"
+      TINYAPPYARD_MANAGEMENT_HOST: "${TINYAPPYARD_MANAGEMENT_HOST:?Set the management hostname}"
+      TINYAPPYARD_APP_DOMAIN: "${TINYAPPYARD_APP_DOMAIN:?Set the application domain}"
+    ports:
+      - "${TINYAPPYARD_LISTEN_ADDRESS:-0.0.0.0}:${TINYAPPYARD_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./deploy/nginx/yard.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - "${TINYAPPYARD_TLS_DIR:-./tls}:/etc/nginx/certs:ro"
+
+volumes:
+  yard_data:
+    name: "${TINYAPPYARD_DATA_VOLUME:-tinyappyard-data}"

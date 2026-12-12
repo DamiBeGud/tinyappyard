@@ -22,7 +22,7 @@ TinyAppYard gives ready-to-serve, often AI-generated apps a permanent home on a 
 
 1. Establish the Go/PocketBase foundation, persistent directory and server-rendered dashboard.
 2. Verify the hosting flow with a public portfolio and a private app that supports direct bookmarks. Add app-scoped records and attachments, then exercise the SDK from plain HTML.
-3. Validate a worker runtime against isolation, cancellation, memory limits and typical self-hosted hardware before choosing an engine. Exercise a worker using an external service and a server-held secret.
+3. Execute worker JavaScript in a fresh QuickJS WebAssembly instance using wazero. Limit each invocation to five seconds, 16 MiB of JavaScript heap and 32 MiB of WebAssembly linear memory. Workers access app data, secrets and outbound HTTPS through explicit host functions.
 4. Cover version activation, rollback, portable export/import and backups. Ship documentation and the app-author skill against verified examples.
 
 Keep the deployment operation reusable. A future MCP tool should be able to publish through the same operation as the dashboard. The planned catalog distributes ready-to-use apps and AI skills. Public forms, CRM integrations and platform plugins can be designed when their use cases are picked up.

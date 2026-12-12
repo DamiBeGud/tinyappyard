@@ -192,6 +192,8 @@ func (s *Service) serveManagement(w http.ResponseWriter, r *http.Request) {
 		s.login(w, r)
 	case "/mfa":
 		s.verifyMFA(w, r)
+	case "/continue":
+		s.continueSignIn(w, r)
 	case "/authorize":
 		if requireRead(w, r) {
 			s.finishSignIn(w, r, r.URL.Query().Get("request"))

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
+  {{if .ContinueURL}}<meta http-equiv="refresh" content="0;url={{.ContinueURL}}">{{end}}
   <title>{{.Title}} · TinyAppYard</title>
   <link rel="icon" href="/static/images/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/_platform/ui/v1/yard.css">
@@ -24,7 +25,8 @@
       {{if eq .Mode "setup"}}<p>Create the first account for your shared workspace.</p>{{end}}
       {{if eq .Mode "mfa"}}<p>Enter the eight-digit code sent to your email.</p>{{end}}
       {{if eq .Mode "user"}}<p>Trusted users can publish and use apps and access shared app data. Share their password privately.</p>{{end}}
-      {{if not .Notice}}
+      {{if .ContinueURL}}<p><a href="{{.ContinueURL}}">Continue to the app</a></p>{{end}}
+      {{if and (not .Notice) (not .ContinueURL)}}
       <form method="post">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         {{if .Request}}<input type="hidden" name="request" value="{{.Request}}">{{end}}
