@@ -1,6 +1,6 @@
 # Working on TinyAppYard
 
-Read [PROJECT.md](PROJECT.md) for product decisions and open design questions. This repository is in the planning stage. Start implementation only when the user requests it.
+Read [PROJECT.md](PROJECT.md) for product decisions and open design questions. Work within the milestone authorized by the user.
 
 ## Development coordination
 
