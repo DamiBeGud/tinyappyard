@@ -2,6 +2,7 @@ package main
 
 import (
 	"embed"
+	"errors"
 	"fmt"
 	"html/template"
 	"io/fs"
@@ -9,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -16,6 +18,7 @@ import (
 	"github.com/DamiBeGud/tinyappyard/internal/access"
 	"github.com/DamiBeGud/tinyappyard/internal/baas"
 	"github.com/DamiBeGud/tinyappyard/internal/hosting"
+	"github.com/DamiBeGud/tinyappyard/internal/workers"
 )
 
 //go:embed web/templates/auth.html web/static
@@ -91,6 +94,22 @@ func buildHandler(app core.App, config access.Config, authPage *template.Templat
 	hostingService.SetDataTransfer(dataService.Export, dataService.Import)
 	hostingService.SetDataDelete(dataService.Delete)
 	hostingService.SetDataExplorer(dataService.Explore)
+	workerService, err := workers.New(app, config.Origin, config.AppDomain, func(appID, name string) ([]byte, error) {
+		script, err := hostingService.WorkerScript(appID, name)
+		if errors.Is(err, hosting.ErrNotFound) {
+			return nil, workers.ErrNotFound
+		}
+		return script, err
+	})
+	if err != nil {
+		return nil, err
+	}
+	var setSecret func(string, string, string) error
+	if workerService.SecretWritesEnabled() {
+		setSecret = workerService.SetSecret
+	}
+	hostingService.SetWorkerSecrets(workerService.SecretNames, setSecret, workerService.RemoveSecret)
+	hostingService.SetWorkerSecretsDelete(workerService.DeleteSecrets)
 	dashboard := http.NewServeMux()
 	handler, err := access.New(app, config, authPage, access.Routes{
 		Management:     dashboard,
@@ -106,7 +125,13 @@ func buildHandler(app core.App, config access.Config, authPage *template.Templat
 				}),
 			}, true
 		},
-		API: dataService.ServeApp,
+		API: func(w http.ResponseWriter, r *http.Request, appID string) {
+			if strings.HasPrefix(r.URL.Path, workers.Prefix) {
+				workerService.ServeApp(w, r, appID)
+				return
+			}
+			dataService.ServeApp(w, r, appID)
+		},
 	})
 	if err != nil {
 		return nil, err

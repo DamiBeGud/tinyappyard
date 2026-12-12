@@ -172,12 +172,16 @@
 {{if .SecretsEnabled}}
 <section class="yard-panel">
   <h2>Worker secrets</h2>
+  {{if .SecretsWritable}}
   <form method="post" action="/apps/{{.App.ID}}/secrets">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <label>Name <input name="name" maxlength="64" pattern="[A-Z][A-Z0-9_]{0,63}" required></label>
-    <label>Value <input type="password" maxlength="8192" name="value" autocomplete="off" required></label>
+    <label>Value <input type="password" maxlength="4096" name="value" autocomplete="off" required></label>
     <button>Save secret</button>
   </form>
+  {{else}}
+  <p>Set <code>TINYAPPYARD_WORKER_KEY</code> on the server to save worker secrets.</p>
+  {{end}}
   <ul class="yard-versions">{{range .Secrets}}<li>
     <code>{{.}}</code>
     <form method="post" action="/apps/{{$.App.ID}}/secrets/delete">

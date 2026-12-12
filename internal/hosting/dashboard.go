@@ -36,7 +36,7 @@ type page struct {
 	Versions                                          []version
 	Apps                                              []appCard
 	Backups, Secrets                                  []string
-	SecretsEnabled                                    bool
+	SecretsEnabled, SecretsWritable                   bool
 }
 
 type dashboard struct {
@@ -216,7 +216,7 @@ func (d dashboard) showManage(w http.ResponseWriter, r *http.Request, message st
 		d.failure(w, r, err)
 		return
 	}
-	p := page{Page: "manage", Title: a.Name, App: a, URL: d.appURL(a.Slug), Error: message, SecretsEnabled: d.service.listSecrets != nil}
+	p := page{Page: "manage", Title: a.Name, App: a, URL: d.appURL(a.Slug), Error: message, SecretsEnabled: d.service.listSecrets != nil, SecretsWritable: d.service.setSecret != nil}
 	for _, record := range records {
 		p.Versions = append(p.Versions, version{ID: record.Id, Created: record.GetDateTime("created").Time().In(time.UTC).Format("2006-01-02 15:04 UTC"), Size: record.GetInt64("size"), Checksum: record.GetString("checksum")})
 	}
@@ -412,7 +412,7 @@ func (d dashboard) downloadBackup(w http.ResponseWriter, r *http.Request) {
 func (d dashboard) secret(remove bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		s := d.service
-		if s.setSecret == nil || s.removeSecret == nil {
+		if s.listSecrets == nil || remove && s.removeSecret == nil {
 			http.NotFound(w, r)
 			return
 		}
@@ -420,11 +420,15 @@ func (d dashboard) secret(remove bool) http.HandlerFunc {
 		if !mutation(w, r) {
 			return
 		}
+		if !remove && s.setSecret == nil {
+			d.showManage(w, r, "Set TINYAPPYARD_WORKER_KEY on the server to save worker secrets.", http.StatusServiceUnavailable)
+			return
+		}
 		id := r.PathValue("id")
 		name := r.FormValue("name")
 		value := r.FormValue("value")
-		if !secretPattern.MatchString(name) || (!remove && (len(value) == 0 || len(value) > 8192)) {
-			d.showManage(w, r, "Enter a valid secret name and a value up to 8192 bytes.", http.StatusBadRequest)
+		if !secretPattern.MatchString(name) || (!remove && (len(value) == 0 || len(value) > 4096)) {
+			d.showManage(w, r, "Enter a valid secret name and a value up to 4096 bytes.", http.StatusBadRequest)
 			return
 		}
 		s.mu.Lock()
