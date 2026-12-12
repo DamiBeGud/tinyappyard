@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Build for TinyAppYard</title>
+<link rel="stylesheet" href="/_platform/ui/v1/yard.css">
+<main class="yard-container">
+<h1>Build for TinyAppYard</h1>
+<p>Upload a ready-to-serve HTML file or ZIP with <code>index.html</code> at its root. Static apps need no integration. Add persistence with the optional same-origin SDK.</p>
+<h2>Start here</h2>
+<pre class="yard-scroll"><code>&lt;link rel="stylesheet" href="/_platform/ui/v1/yard.css"&gt;
+&lt;script type="module"&gt;
+  import { yard } from '/_platform/sdk.js';
+  await yard.kv.set('settings', { theme: 'dark' });
+  const settings = await yard.kv.get('settings');
+&lt;/script&gt;</code></pre>
+<p><a href="tinyappyard-skill.zip" download>Download the offline AI authoring skill</a> · <a href="/_platform/sdk.d.ts">TypeScript declarations</a></p>
+<h2>Uploadable examples</h2>
+<ul>
+<li><a href="examples/presentation.html" download>Interactive presentation</a></li>
+<li><a href="examples/todo.html" download>To-do list</a></li>
+<li><a href="examples/kanban.html" download>Kanban board</a></li>
+<li><a href="examples/worker.zip" download>Worker greeting ZIP</a></li>
+</ul>
+<h2>Sessions and access</h2>
+<p>Private app pages lead visitors through workspace sign-in and return them to their original URL. Public app pages and assets are visible without sign-in, but all persistence and worker APIs require an app session. A signed-in workspace user can open a private app to establish its app session; public apps should show a sign-in link when a request returns 401. Link to <code>/_platform/sign-in?return=%2F</code>, or URL-encode another local return path. <code>yard.session()</code> returns the current app session. Do not put credentials or secrets in frontend files. An app can transmit data it can access to external servers.</p>
+<h2>SDK</h2>
+<p>SDK methods return promises except the synchronous <code>yard.storage.getUrl(id)</code>. <code>yard.kv.get(key)</code> returns the JSON value and throws 404 for a missing key; <code>set(key,value)</code> returns the key/value record. Use <code>kv.list({page,perPage})</code> and <code>kv.delete(key)</code>. Documents: <code>yard.db.collection(name).add(data)</code>, <code>.get(options)</code>, <code>.find(id)</code>, <code>.update(id,patch)</code>, and <code>.delete(id)</code>. Updates merge top-level fields. <code>yard.db.collections(options)</code> lists names.</p>
+<p><code>yard.storage.upload(file)</code>, <code>.list(options)</code>, <code>.getUrl(id)</code>, and <code>.delete(id)</code> handle app files. The synchronous URL downloads as an attachment using the app session; for example, set an anchor’s <code>href</code> to <code>yard.storage.getUrl(file.id)</code>. <code>yard.workers.call(name,input)</code> returns the worker result. Mutations obtain CSRF tokens automatically. Failed HTTP responses throw <code>YardError</code> with <code>status</code>, <code>code</code> and <code>message</code>.</p>
+<h2>REST reference</h2>
+<p>All routes below begin with <code>/_platform/v1</code> and require an authenticated app session, even for public apps. Send <code>X-CSRF-Token</code> from GET <code>/csrf-token</code> with each mutation; the request origin must match the app origin. Encode path segments. GET <code>/session</code> returns <code>{appId,userId,authenticated:true}</code>.</p>
+<div class="yard-scroll">
+<table>
+<thead>
+<tr><th>Method and path</th><th>Input / output</th></tr></thead>
+<tbody>
+<tr><td>GET /kv</td><td>Paginated key/value records</td></tr>
+<tr><td>GET, PUT, DELETE /kv/{key}</td><td>PUT JSON <code>{value: ...}</code>; GET/PUT return <code>{key,value}</code>; DELETE 204</td></tr>
+<tr><td>GET /collections</td><td>Paginated names</td></tr>
+<tr><td>GET, POST /collections/{name}</td><td>List documents or create from a JSON object (201)</td></tr>
+<tr><td>GET, PATCH, DELETE /collections/{name}/{id}</td><td>Get, merge a JSON object, or delete (204)</td></tr>
+<tr><td>GET, POST /files</td><td>List metadata or upload multipart field <code>file</code> (201)</td></tr>
+<tr><td>GET, DELETE /files/{id}</td><td>Download attachment or delete (204)</td></tr>
+<tr><td>POST /workers/{name}</td><td>JSON input; returns <code>{result: ...}</code></td></tr>
+</tbody>
+</table></div>
+<p>Lists return <code>{page,perPage,items}</code>; defaults are page 1 and 50 items, with at most 100 per page. Document list options include <code>filter</code>, a JSON object with up to ten scalar equalities, and <code>sort</code>: <code>id</code>, <code>created</code>, <code>updated</code>, or <code>data.&lt;field&gt;</code>, optionally prefixed <code>-</code>. Documents contain <code>{id,data,created,updated}</code>. Errors use <code>{error:{code,message}}</code>: 401 requires sign-in; 403 signals an origin or CSRF failure; 404 is missing; 409 can indicate quota; 413 is too large.</p>
+<h2>Workers</h2>
+<p>In a ZIP, put worker source at <code>workers/&lt;name&gt;.js</code> beside <code>index.html</code>, outside served assets. Define a global <code>function handle(input, ctx)</code>; async functions are supported. Worker names start with a letter or digit and contain only letters, digits, underscores or hyphens. Use <code>ctx.secrets.get(name)</code> for configured secrets, never browser code. Worker execution and external HTTPS requests have resource and destination limits. The downloaded skill contains the offline worker reference.</p>
+</main>
+</html>

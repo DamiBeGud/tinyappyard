@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Ideas worth sharing</title>
+  <link rel="stylesheet" href="/_platform/ui/v1/yard.css">
+</head>
+<body>
+<main class="yard-container">
+  <h1>Ideas worth sharing</h1>
+  <p>A tiny interactive presentation. Your position is saved across devices.</p>
+  <article aria-live="polite">
+    <p id="counter"></p><h2 id="title"></h2><p id="body"></p>
+  </article>
+  <nav><button id="previous">Previous</button> <button id="next">Next</button></nav>
+  <p id="status" role="status"></p>
+</main>
+<script type="module">
+import { yard } from '/_platform/sdk.js';
+
+const slides = [
+  ['Start small', 'Useful tools do not need a large stack.'],
+  ['Make it yours', 'Host your work in your own space.'],
+  ['Keep going', 'Build something useful, then share it.'],
+];
+const element = selector => document.querySelector(selector);
+let index = 0;
+
+function render() {
+  element('#counter').textContent = `${index + 1} / ${slides.length}`;
+  element('#title').textContent = slides[index][0];
+  element('#body').textContent = slides[index][1];
+  element('#previous').disabled = index === 0;
+  element('#next').disabled = index === slides.length - 1;
+}
+
+async function change(delta) {
+  index += delta;
+  render();
+  try {
+    await yard.kv.set('slide', index);
+    element('#status').textContent = 'Saved';
+  } catch (error) {
+    element('#status').textContent = error.message;
+  }
+}
+
+element('#previous').onclick = () => change(-1);
+element('#next').onclick = () => change(1);
+render();
+try {
+  const saved = await yard.kv.get('slide');
+  if (Number.isInteger(saved) && saved >= 0 && saved < slides.length) index = saved;
+  render();
+} catch (error) {
+  if (error.status !== 404) element('#status').textContent = error.message;
+}
+</script>
+</body>
+</html>

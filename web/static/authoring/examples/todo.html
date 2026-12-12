@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>My to-dos</title>
+  <link rel="stylesheet" href="/_platform/ui/v1/yard.css">
+</head>
+<body>
+<main class="yard-container">
+  <h1>My to-dos</h1>
+  <p>A shared list saved in this app.</p>
+  <form id="form">
+    <label for="title">New task</label>
+    <input id="title" required maxlength="200" placeholder="What needs doing?">
+    <button>Add task</button>
+  </form>
+  <p id="status" role="status"></p>
+  <ul id="tasks"></ul>
+</main>
+<script type="module">
+import { yard } from '/_platform/sdk.js';
+
+const tasks = yard.db.collection('tasks');
+const list = document.querySelector('#tasks');
+const status = document.querySelector('#status');
+const form = document.querySelector('#form');
+const title = document.querySelector('#title');
+
+async function run(action) {
+  try {
+    status.textContent = '';
+    await action();
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
+
+async function refresh() {
+  const page = await tasks.get({ perPage: 100 });
+  list.replaceChildren();
+  for (const task of page.items) {
+    const item = document.createElement('li');
+    const label = document.createElement('label');
+    const check = document.createElement('input');
+    const remove = document.createElement('button');
+    check.type = 'checkbox';
+    check.checked = task.data.done;
+    check.onchange = () => run(async () => {
+      await tasks.update(task.id, { done: check.checked });
+      await refresh();
+    });
+    label.append(check, document.createTextNode(' ' + task.data.title + ' '));
+    remove.textContent = 'Delete';
+    remove.type = 'button';
+    remove.onclick = () => run(async () => {
+      await tasks.delete(task.id);
+      await refresh();
+    });
+    item.append(label, remove);
+    list.append(item);
+  }
+}
+
+form.onsubmit = event => {
+  event.preventDefault();
+  run(async () => {
+    await tasks.add({ title: title.value.trim(), done: false });
+    form.reset();
+    await refresh();
+  });
+};
+run(refresh);
+</script>
+</body>
+</html>

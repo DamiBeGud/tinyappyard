@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Small Kanban</title>
+  <link rel="stylesheet" href="/_platform/ui/v1/yard.css">
+</head>
+<body>
+<main class="yard-container">
+  <h1>Small Kanban</h1>
+  <p>Move cards through three stages.</p>
+  <form id="form">
+    <label for="title">New card</label>
+    <input id="title" required maxlength="200">
+    <button>Add card</button>
+  </form>
+  <p role="status" id="status"></p>
+  <div id="board"></div>
+</main>
+<script type="module">
+import { yard } from '/_platform/sdk.js';
+
+const cards = yard.db.collection('cards');
+const board = document.querySelector('#board');
+const form = document.querySelector('#form');
+const title = document.querySelector('#title');
+const status = document.querySelector('#status');
+const stages = ['To do', 'Doing', 'Done'];
+
+async function run(action) {
+  try {
+    status.textContent = '';
+    await action();
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
+
+async function refresh() {
+  const page = await cards.get({ perPage: 100 });
+  board.replaceChildren();
+  for (const stage of stages) {
+    const section = document.createElement('section');
+    const heading = document.createElement('h2');
+    heading.textContent = stage;
+    section.append(heading);
+    for (const card of page.items.filter(item => item.data.stage === stage)) {
+      const article = document.createElement('article');
+      const text = document.createElement('p');
+      const select = document.createElement('select');
+      const remove = document.createElement('button');
+      text.textContent = card.data.title;
+      select.setAttribute('aria-label', `Move ${card.data.title}`);
+      for (const value of stages) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = value;
+        option.selected = value === stage;
+        select.append(option);
+      }
+      select.onchange = () => run(async () => {
+        await cards.update(card.id, { stage: select.value });
+        await refresh();
+      });
+      remove.textContent = 'Delete';
+      remove.onclick = () => run(async () => {
+        await cards.delete(card.id);
+        await refresh();
+      });
+      article.append(text, select, remove);
+      section.append(article);
+    }
+    board.append(section);
+  }
+}
+
+form.onsubmit = event => {
+  event.preventDefault();
+  run(async () => {
+    await cards.add({ title: title.value.trim(), stage: stages[0] });
+    form.reset();
+    await refresh();
+  });
+};
+run(refresh);
+</script>
+</body>
+</html>

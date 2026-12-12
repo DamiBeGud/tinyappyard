@@ -286,7 +286,8 @@ func nativePath(path string) bool {
 
 func isPlatformAsset(path string) bool {
 	switch path {
-	case "/_platform/sdk.js", "/_platform/sdk.d.ts", "/_platform/ui/v1/yard.css":
+	case "/_platform/sdk.js", "/_platform/sdk.d.ts", "/_platform/ui/v1/yard.css",
+		"/_platform/ui/v1/fonts/inter-latin.woff2", "/_platform/ui/v1/fonts/jetbrains-mono-latin.woff2":
 		return true
 	}
 	return false

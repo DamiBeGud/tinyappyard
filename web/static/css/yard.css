@@ -1,3 +1,18 @@
+/* Latin subsets; system fonts cover other scripts. Both fonts use the SIL Open Font License. */
+@font-face {
+  font-family: "Inter";
+  src: url("/_platform/ui/v1/fonts/inter-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/_platform/ui/v1/fonts/jetbrains-mono-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+}
 /* TinyAppYard's small, element-first UI foundation. */
 :root, [data-theme="dark"] {
   color-scheme: dark;
@@ -69,3 +84,5 @@ code, pre { font-family: var(--font-mono); }
   .yard-empty { margin-top: 2rem; min-height: 18rem; }
 }
 [data-theme="light"] img[src="/static/images/logo.svg"] { content: url("/static/images/logo-light.svg"); }
+
+.yard-scroll { overflow-x: auto; }

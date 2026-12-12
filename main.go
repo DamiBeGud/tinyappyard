@@ -145,9 +145,11 @@ func platformAssets(staticFiles fs.FS) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/static/", http.StripPrefix("/static", files))
 	aliases := map[string]string{
-		"/_platform/ui/v1/yard.css": "css/yard.css",
-		"/_platform/sdk.js":         "sdk/yard.js",
-		"/_platform/sdk.d.ts":       "sdk/yard.d.ts",
+		"/_platform/ui/v1/yard.css":                         "css/yard.css",
+		"/_platform/ui/v1/fonts/inter-latin.woff2":          "fonts/inter-latin.woff2",
+		"/_platform/ui/v1/fonts/jetbrains-mono-latin.woff2": "fonts/jetbrains-mono-latin.woff2",
+		"/_platform/sdk.js":                                 "sdk/yard.js",
+		"/_platform/sdk.d.ts":                               "sdk/yard.d.ts",
 	}
 	for route, file := range aliases {
 		mux.HandleFunc(route, func(w http.ResponseWriter, r *http.Request) {
